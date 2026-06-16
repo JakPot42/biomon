@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}BioMon{% endblock %}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface2: #263248;
+      --border: #334155; --text: #e2e8f0; --muted: #94a3b8;
+      --alert:  #dc2626; --warning: #d97706; --watch: #ca8a04;
+      --normal: #16a34a; --novel:   #7c3aed;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif;
+           font-size: 15px; line-height: 1.6; min-height: 100vh; }
+
+    header { background: var(--surface); border-bottom: 1px solid var(--border);
+             padding: 0.7rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
+    .logo { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.04em;
+            color: #f87171; text-decoration: none; }
+    .logo span { color: var(--text); }
+    header nav { margin-left: auto; display: flex; gap: 1.25rem; }
+    header nav a { color: var(--muted); text-decoration: none; font-size: 0.85rem; }
+    header nav a:hover { color: var(--text); }
+
+    .demo-banner { background: #1c0a0a; border-bottom: 1px solid #7f1d1d;
+                   color: #fca5a5; font-size: 0.78rem; padding: 0.4rem 1.5rem;
+                   text-align: center; letter-spacing: 0.03em; }
+
+    main { max-width: 1050px; margin: 0 auto; padding: 1.75rem 1.5rem; }
+    h1 { font-size: 1.55rem; font-weight: 700; margin-bottom: 0.3rem; }
+    h2 { font-size: 1.1rem; font-weight: 600; color: #f87171; margin-bottom: 0.65rem; }
+    h3 { font-size: 0.88rem; font-weight: 600; color: var(--muted); text-transform: uppercase;
+         letter-spacing: 0.07em; margin-bottom: 0.45rem; }
+
+    .card { background: var(--surface); border: 1px solid var(--border);
+            border-radius: 6px; padding: 1.1rem 1.4rem; margin-bottom: 1.1rem; }
+
+    .badge { display: inline-block; padding: 0.12rem 0.5rem; border-radius: 4px;
+             font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; }
+    .badge-ALERT        { background:#450a0a; color:#f87171; border:1px solid #7f1d1d; }
+    .badge-WARNING      { background:#431407; color:#fb923c; border:1px solid #7c2d12; }
+    .badge-WATCH        { background:#422006; color:#fbbf24; border:1px solid #78350f; }
+    .badge-NORMAL       { background:#052e16; color:#4ade80; border:1px solid #14532d; }
+    .badge-NOVEL_SIGNAL { background:#2e1065; color:#c4b5fd; border:1px solid #4c1d95; }
+
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    th { background:var(--surface2); color:var(--muted); font-weight:600;
+         text-transform:uppercase; letter-spacing:0.05em; font-size:0.73rem;
+         padding:0.5rem 0.7rem; text-align:left; border-bottom:1px solid var(--border); }
+    td { padding:0.5rem 0.7rem; border-bottom:1px solid #1a2740; color:var(--text); vertical-align:top; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(255,255,255,0.02); }
+
+    .btn { display:inline-block; padding:0.5rem 1.1rem; border-radius:5px;
+           font-size:0.87rem; font-weight:600; cursor:pointer; border:none;
+           text-decoration:none; transition:opacity 0.15s; }
+    .btn:hover { opacity:0.82; }
+    .btn-danger  { background:#dc2626; color:#fff; }
+    .btn-outline { background:transparent; border:1px solid var(--border); color:var(--text); }
+    .btn-sm { padding:0.3rem 0.75rem; font-size:0.8rem; }
+
+    footer { text-align:center; padding:1.25rem; color:var(--muted); font-size:0.76rem;
+             border-top:1px solid var(--border); margin-top:2.5rem; }
+    .source-note { font-size:0.74rem; color:var(--muted); margin-top:0.3rem; }
+  </style>
+  {% block extra_style %}{% endblock %}
+</head>
+<body>
+<header>
+  <a class="logo" href="/">⬡ <span>BioMon</span></a>
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/api/stats">Stats</a>
+    <form method="post" action="/scan" style="display:inline;">
+      <button type="submit" class="btn btn-outline btn-sm">Refresh Feeds</button>
+    </form>
+  </nav>
+</header>
+
+{% if demo_mode %}
+<div class="demo-banner">
+  ⚠ DEMO — Data from public WHO DON &amp; ProMED feeds. Unclassified. Not for operational use.
+  ANTHROPIC_API_KEY required for live brief generation.
+</div>
+{% endif %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer>
+  Data: WHO Disease Outbreak News · ProMED · Claude Haiku (early warning synthesis)
+  &nbsp;|&nbsp; JakPot42 portfolio project
+</footer>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}BioMon — Biosurveillance Dashboard{% endblock %}
+
+{% block extra_style %}
+<style>
+.alert-strip { display:flex; gap:0.65rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+.alert-pill  { padding:0.35rem 0.85rem; border-radius:20px; font-size:0.82rem; font-weight:700; }
+.stat-grid   { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:0.65rem; margin-bottom:1.25rem; }
+.stat-box    { background:var(--surface); border:1px solid var(--border); border-radius:5px;
+               padding:0.65rem 0.9rem; text-align:center; }
+.stat-num    { font-size:1.6rem; font-weight:800; }
+.stat-label  { font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+.map-wrap    { width:100%; height:420px; border:1px solid var(--border); border-radius:6px;
+               overflow:hidden; margin-bottom:1.25rem; }
+.map-wrap iframe { width:100%; height:100%; border:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:baseline; gap:1rem; margin-bottom:0.25rem;">
+  <h1>Biosurveillance Dashboard</h1>
+  <span style="font-size:0.78rem; color:var(--muted);">{{ last_updated }}</span>
+</div>
+<p style="color:var(--muted); margin-bottom:1.25rem; font-size:0.88rem;">
+  Monitoring WHO Disease Outbreak News and ProMED for unusual biological signals.
+  Statistical baseline deviation detection by pathogen / region.
+</p>
+
+<!-- Alert summary pills -->
+<div class="alert-strip">
+  {% for level, count in alert_counts.items() %}
+  {% if count > 0 %}
+  <div class="alert-pill badge-{{ level }}">{{ level }}: {{ count }}</div>
+  {% endif %}
+  {% endfor %}
+  <div class="alert-pill" style="background:var(--surface2); color:var(--muted);">
+    {{ total_reports }} reports ingested
+  </div>
+</div>
+
+<!-- Stat boxes -->
+<div class="stat-grid">
+  <div class="stat-box" style="border-color:#7f1d1d;">
+    <div class="stat-num" style="color:#f87171;">{{ alert_counts.ALERT }}</div>
+    <div class="stat-label">ALERT</div>
+  </div>
+  <div class="stat-box" style="border-color:#7c2d12;">
+    <div class="stat-num" style="color:#fb923c;">{{ alert_counts.WARNING }}</div>
+    <div class="stat-label">WARNING</div>
+  </div>
+  <div class="stat-box" style="border-color:#78350f;">
+    <div class="stat-num" style="color:#fbbf24;">{{ alert_counts.WATCH }}</div>
+    <div class="stat-label">WATCH</div>
+  </div>
+  <div class="stat-box" style="border-color:#4c1d95;">
+    <div class="stat-num" style="color:#c4b5fd;">{{ alert_counts.NOVEL_SIGNAL }}</div>
+    <div class="stat-label">NOVEL SIGNAL</div>
+  </div>
+  <div class="stat-box" style="border-color:#14532d;">
+    <div class="stat-num" style="color:#4ade80;">{{ alert_counts.NORMAL }}</div>
+    <div class="stat-label">NORMAL</div>
+  </div>
+</div>
+
+<!-- Map -->
+<div class="map-wrap">{{ map_html | safe }}</div>
+
+<!-- Cluster table -->
+<div class="card" style="padding:0;">
+  <table>
+    <thead>
+      <tr>
+        <th>Alert</th><th>Pathogen</th><th>Region</th>
+        <th>Reports</th><th>Cases</th><th>Deaths</th>
+        <th>Deviation (z)</th><th>Last Seen</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in clusters %}
+    <tr>
+      <td><span class="badge badge-{{ c.alert_level }}">{{ c.alert_level.replace('_',' ') }}</span></td>
+      <td style="font-weight:600;">{{ c.pathogen }}</td>
+      <td style="color:var(--muted);">{{ c.region }}</td>
+      <td>{{ c.report_count }}</td>
+      <td>{{ c.total_cases if c.total_cases else '—' }}</td>
+      <td>{{ c.total_deaths if c.total_deaths else '—' }}</td>
+      <td style="font-family:monospace; font-size:0.82rem;">
+        {% if c.deviation_score is not none %}{{ "%.2f" | format(c.deviation_score) }}σ
+        {% elif c.novel_signal %}NOVEL{% else %}—{% endif %}
+      </td>
+      <td style="font-size:0.78rem; color:var(--muted);">{{ (c.last_seen or '')[:10] }}</td>
+      <td><a href="/cluster/{{ c.id }}" class="btn btn-outline btn-sm">View</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" style="color:var(--muted); text-align:center; padding:1.5rem;">
+      No clusters. <form method="post" action="/scan" style="display:inline;">
+        <button type="submit" class="btn btn-outline btn-sm">Scan feeds now</button>
+      </form>
+    </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="source-note">
+  Baseline: 8-week rolling mean/std per pathogen × region. Alert ≥ 3σ · Warning ≥ 2σ · Watch ≥ 1σ.
+  Novel Signal: &lt; 2 weeks of history. Sources: WHO DON · ProMED.
+</div>
+{% endblock %}

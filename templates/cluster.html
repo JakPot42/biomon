@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}BioMon — {{ cluster.pathogen }} / {{ cluster.region }}{% endblock %}
+
+{% block extra_style %}
+<style>
+.cluster-header { display:flex; align-items:flex-start; gap:1.25rem; margin-bottom:1.25rem; flex-wrap:wrap; }
+.cluster-badge-block { flex-shrink:0; }
+.big-badge { font-size:1rem; padding:0.35rem 1rem; border-radius:6px; display:block; margin-bottom:0.4rem;
+             text-align:center; font-weight:800; letter-spacing:0.08em; }
+.stat-row  { display:flex; gap:0.65rem; flex-wrap:wrap; margin-bottom:1rem; }
+.stat-chip { background:var(--surface); border:1px solid var(--border); border-radius:5px;
+             padding:0.3rem 0.75rem; font-size:0.8rem; }
+.stat-chip span { font-weight:700; color:var(--text); }
+.stat-chip label { color:var(--muted); }
+.baseline-bar { height:6px; background:var(--border); border-radius:3px; margin:0.3rem 0 0.6rem; overflow:hidden; }
+.baseline-fill { height:100%; border-radius:3px; transition:width 0.3s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:0.75rem;">
+  <a href="/" style="color:var(--muted); font-size:0.82rem; text-decoration:none;">← Dashboard</a>
+</div>
+
+<!-- Cluster header -->
+<div class="cluster-header">
+  <div class="cluster-badge-block">
+    <span class="big-badge badge-{{ cluster.alert_level }}">{{ cluster.alert_level.replace('_',' ') }}</span>
+    {% if cluster.deviation_score is not none %}
+    <div style="font-size:0.75rem; color:var(--muted); text-align:center; font-family:monospace;">
+      z = {{ "%.2f" | format(cluster.deviation_score) }}σ
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="flex:1;">
+    <h1>{{ cluster.pathogen }}</h1>
+    <div style="color:var(--muted); font-size:0.92rem; margin-bottom:0.6rem;">{{ cluster.region }}</div>
+
+    <div class="stat-row">
+      <div class="stat-chip"><label>Reports </label><span>{{ cluster.report_count }}</span></div>
+      <div class="stat-chip"><label>Cases </label><span>{{ cluster.total_cases if cluster.total_cases else '—' }}</span></div>
+      <div class="stat-chip"><label>Deaths </label><span>{{ cluster.total_deaths if cluster.total_deaths else '—' }}</span></div>
+      <div class="stat-chip"><label>Last seen </label><span>{{ (cluster.last_seen or '')[:10] }}</span></div>
+    </div>
+
+    <!-- Baseline stats -->
+    {% if cluster.deviation_score is not none %}
+    <div class="baseline-bar">
+      <div class="baseline-fill"
+           style="width:{{ [[((cluster.deviation_score / 10) * 100)|int, 0]|max, 100]|min }}%;
+                  background:{{ alert_colors.get(cluster.alert_level, '#94a3b8') }};"></div>
+    </div>
+    {% elif cluster.novel_signal %}
+    <div style="font-size:0.78rem; color:#c4b5fd;">Novel signal — insufficient baseline history (&lt; 2 weeks).</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Brief actions -->
+<div class="card" style="padding:0.85rem 1.1rem; margin-bottom:1.1rem;">
+  <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <h2 style="margin:0; flex:1;">Early Warning Brief</h2>
+    <form method="post" action="/cluster/{{ cluster.id }}/brief" style="display:inline;">
+      <button type="submit" class="btn btn-danger btn-sm">
+        {% if latest_brief %}Regenerate{% else %}Generate{% endif %} Brief
+      </button>
+    </form>
+    {% if latest_brief %}
+    <a href="/brief/{{ latest_brief.id }}" class="btn btn-outline btn-sm">View Latest</a>
+    {% endif %}
+  </div>
+  {% if latest_brief %}
+  <div style="margin-top:0.5rem; font-size:0.78rem; color:var(--muted);">
+    Last generated: {{ (latest_brief.created_at or '')[:16] }} UTC
+    {% if latest_brief.demo_mode %}<span class="badge badge-ALERT" style="margin-left:0.4rem;">DEMO</span>{% endif %}
+  </div>
+  {% else %}
+  <div style="margin-top:0.35rem; font-size:0.8rem; color:var(--muted);">
+    No brief generated yet. Click to generate Claude-powered early warning assessment.
+  </div>
+  {% endif %}
+</div>
+
+<!-- Reports table -->
+<h2>Outbreak Reports ({{ reports | length }})</h2>
+<div class="card" style="padding:0;">
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th><th>Source</th><th>Country</th>
+        <th>Title</th><th>Cases</th><th>Deaths</th><th>Severity</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in reports %}
+    <tr>
+      <td style="font-size:0.78rem; color:var(--muted); white-space:nowrap;">{{ (r.published_at or '')[:10] }}</td>
+      <td><span style="font-family:monospace; font-size:0.78rem; color:var(--muted);">{{ r.source.upper() }}</span></td>
+      <td style="font-size:0.83rem;">{{ r.country or '—' }}</td>
+      <td style="font-size:0.83rem; max-width:300px;">
+        {% if r.url %}
+        <a href="{{ r.url }}" target="_blank" rel="noopener"
+           style="color:var(--text); text-decoration:underline; text-underline-offset:2px;">{{ r.title or '—' }}</a>
+        {% else %}{{ r.title or '—' }}{% endif %}
+      </td>
+      <td style="font-family:monospace; font-size:0.8rem;">{{ r.case_count if r.case_count is not none else '—' }}</td>
+      <td style="font-family:monospace; font-size:0.8rem;">{{ r.death_count if r.death_count is not none else '—' }}</td>
+      <td>
+        {% if r.severity %}
+        <span class="badge {% if r.severity == 'critical' %}badge-ALERT{% elif r.severity == 'high' %}badge-WARNING{% elif r.severity == 'medium' %}badge-WATCH{% else %}badge-NORMAL{% endif %}">
+          {{ r.severity.upper() }}
+        </span>
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" style="color:var(--muted); text-align:center; padding:1.5rem;">No reports in this cluster.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="source-note">
+  Sources: WHO Disease Outbreak News (who.int/emergencies/disease-outbreak-news) · ProMED (promedmail.org)
+</div>
+{% endblock %}
